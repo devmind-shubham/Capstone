@@ -1,0 +1,24 @@
+{
+  "name": "@capston/rollback-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rollback safety rules and deploy logic. No web code; used by the backend API.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

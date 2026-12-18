@@ -1,0 +1,11 @@
+export { checkRollback } from "./checks/rollback-check.js";
+export type { RollbackCheckInput } from "./checks/rollback-check.js";
+export { analyzeSql, splitStatements, stripComments, RULES } from "./checks/analyze-sql.js";
+export type { RollbackReport, Finding, Severity } from "./types.js";
+export { readAppliedMigrations, readMigrationFolder, readMigrationSql } from "./state/applied-migrations.js";
+export { runDeploy } from "./deploy/orchestrate.js";
+export type { DeployInput, DeployOutcome, DeployPorts, DeployResult, HealthResult, Step } from "./deploy/orchestrate.js";
+export { waitForHealthy, readLiveStatus } from "./deploy/health.js";
+export type { HealthOptions, LiveStatus } from "./deploy/health.js";
+export { createDockerPorts, createDeployPorts, FULL_SHA } from "./deploy/docker.js";
+export type { DockerConfig, DockerPorts, HealthConfig } from "./deploy/docker.js";
