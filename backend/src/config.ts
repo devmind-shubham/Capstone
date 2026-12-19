@@ -16,6 +16,11 @@ const schema = z.object({
   HEALTH_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   HEALTH_INTERVAL_MS: z.coerce.number().int().positive().default(1_000),
   HEALTH_STABLE_PASSES: z.coerce.number().int().positive().default(3),
+  /** 64 hex characters (32 bytes). Encrypts stored GitHub tokens. */
+  TOKEN_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, "TOKEN_ENCRYPTION_KEY must be 64 hex characters (openssl rand -hex 32)"),
+  GITHUB_API_URL: z.string().url().default("https://api.github.com"),
+  /** Open pull requests are re-read from GitHub at most this often. */
+  PR_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(10_000),
   COOKIE_SECURE: z
     .enum(["true", "false"])
     .default("false")

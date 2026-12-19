@@ -5,6 +5,7 @@ export interface AuditEntry {
   actor: string;
   action: string;
   environment?: string;
+  repo?: string;
   commitSha?: string;
   result: "ok" | "blocked" | "error" | "denied";
   detail?: Prisma.InputJsonValue;
@@ -16,6 +17,7 @@ export async function writeAudit(entry: AuditEntry): Promise<void> {
       actor: entry.actor,
       action: entry.action,
       environment: entry.environment,
+      repo: entry.repo,
       commitSha: entry.commitSha,
       result: entry.result,
       detail: entry.detail,

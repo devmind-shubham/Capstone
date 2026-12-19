@@ -24,6 +24,7 @@ model User {
   passwordHash String   @map("password_hash")
   role         Role
   createdAt    DateTime @default(now()) @map("created_at")
+  github       GithubConnection?
 
   @@map("users")
 }
@@ -75,6 +76,7 @@ model AuditLog {
   actor       String
   action      String
   environment String?
+  repo        String?
   commitSha   String?  @map("commit_sha")
   result      String
   detail      Json?
@@ -82,4 +84,82 @@ model AuditLog {
 
   @@index([timestamp])
   @@map("audit_log")
+}
+
+// ---- GitHub rollback pull requests -------------------------------------------------------
+
+/// One per user. The token is stored encrypted (AES-256-GCM) and never returned by the API.
+model GithubConnection {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @unique @map("user_id")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubLogin    String    @map("github_login")
+  tokenEncrypted String    @map("token_encrypted")
+  tokenExpiresAt DateTime? @map("token_expires_at")
+  lastVerifiedAt DateTime  @map("last_verified_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@map("github_connections")
+}
+
+enum PrState {
+  open
+  merged
+  closed
+}
+
+enum CreationStatus {
+  creating
+  created
+  failed
+}
+
+/// A rollback pull request made by the tool, with a snapshot of what it undoes.
+/// The snapshot is kept because the branch keeps moving after the PR is made.
+model PrRollback {
+  id                Int            @id @default(autoincrement())
+  actor             String
+  repo              String
+  branch            String
+  targetSha         String         @map("target_sha")
+  headShaAtCreation String         @map("head_sha_at_creation")
+  keepMigrations    Boolean        @map("keep_migrations")
+  title             String
+  status            CreationStatus @default(creating)
+  error             String?
+  rollbackBranch    String?        @map("rollback_branch")
+  prNumber          Int?           @map("pr_number")
+  prUrl             String?        @map("pr_url")
+  prState           PrState        @default(open) @map("pr_state")
+  prMergedAt        DateTime?      @map("pr_merged_at")
+  prClosedAt        DateTime?      @map("pr_closed_at")
+  lastSyncedAt      DateTime?      @map("last_synced_at")
+  syncError         String?        @map("sync_error")
+  commitCount       Int            @map("commit_count")
+  filesChanged      Int            @map("files_changed")
+  linesRestored     Int            @map("lines_restored")
+  linesRemoved      Int            @map("lines_removed")
+  commitsTruncated  Boolean        @map("commits_truncated")
+  /// Commits undone, newest first: sha, message, author, date, url.
+  commits           Json
+  /// Warnings shown in the preview.
+  warnings          Json
+  /// Files that change, capped: path, effect, additions, deletions.
+  files             Json
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  @@index([repo, createdAt])
+  @@index([prState])
+  @@map("pr_rollbacks")
+}
+
+/// Per-repository choices, mainly which paths count as database migrations.
+model RepoSetting {
+  id                Int      @id @default(autoincrement())
+  repo              String   @unique
+  migrationPatterns String[] @map("migration_patterns")
+  updatedBy         String   @map("updated_by")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("repo_settings")
 }

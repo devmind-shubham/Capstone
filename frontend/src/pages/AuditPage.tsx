@@ -13,15 +13,15 @@ export default function AuditPage() {
   if (!rows) return <p className="muted">Loading audit log…</p>;
 
   return (
-    <section>
-      <h1>Audit log</h1>
-      <table>
+    <section className="fade">
+      <div className="page-head"><div><h1>Audit log</h1><p>Who did what, and when.</p></div></div>
+      <div className="card flush"><table>
         <thead>
           <tr>
             <th>Time</th>
             <th>Actor</th>
             <th>Action</th>
-            <th>Environment</th>
+            <th>Repo / environment</th>
             <th>Commit</th>
             <th>Result</th>
           </tr>
@@ -31,14 +31,14 @@ export default function AuditPage() {
             <tr key={r.id}>
               <td>{new Date(r.timestamp).toLocaleString()}</td>
               <td>{r.actor}</td>
-              <td>{r.action}</td>
-              <td>{r.environment ?? "-"}</td>
+              <td><code>{r.action}</code></td>
+              <td>{r.repo ?? r.environment ?? "-"}</td>
               <td>{r.commitSha ? <code>{r.commitSha}</code> : "-"}</td>
-              <td>{r.result}</td>
+              <td><span className={`pill ${r.result === "ok" ? "merged" : r.result === "blocked" ? "warn" : "danger"}`}>{r.result}</span></td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </section>
   );
 }

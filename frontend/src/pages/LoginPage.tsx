@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError, type Me } from "../api/client";
+import { BusyOverlay } from "../components/ui";
 
 export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   const [username, setUsername] = useState("");
@@ -32,6 +33,7 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
         <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </label>
       {error && <p className="error" role="alert">{error}</p>}
+      <BusyOverlay show={busy} label="Signing in…" />
       <button type="submit" disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
       </button>

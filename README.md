@@ -18,6 +18,20 @@ Plans: [docs/PLAN.md](docs/PLAN.md) (goals and scope), [docs/WEBAPP_PLAN.md](doc
 
 What a rollback cannot do: undo data changes or side effects (emails, payments), and restore a column a migration already dropped. The tool blocks or warns instead.
 
+## GitHub pull-request rollback (main feature)
+
+Connect a GitHub token, pick a repository and branch, enter a commit id, and the console opens a **pull request** that restores the files as they were at that commit. Reviewers merge it on GitHub and your own pipeline deploys it. The tool never merges, force-pushes, or rewrites history.
+
+- Preview first: commits that will be undone, files affected, and warnings (migrations, destructive SQL, workflow files).
+- "Keep migration files" (default on) leaves database migrations as they are on the branch. Patterns are per repository.
+- The dashboard keeps a snapshot of the commits each rollback undid and refreshes PR status (open, merged, closed) every 10 seconds.
+- Tokens are stored encrypted (AES-256-GCM, `TOKEN_ENCRYPTION_KEY`) and never sent back to the browser.
+- Needs `Contents` and `Pull requests` read/write. API-created commits are unsigned, so repositories that require signed commits will refuse. The tool cannot see whether a merged rollback reached production.
+
+Live test (optional): set `GITHUB_TEST_TOKEN` and `GITHUB_TEST_REPO` (a throwaway repo with at least 2 commits) in `.env`, then run `npm test`. It opens a PR and deletes the branch again.
+
+The first-phase Docker deploy console is no longer in the UI. Its backend code is still in the repository but nothing in the app uses it.
+
 ## Layout
 
 | Path | What it is |

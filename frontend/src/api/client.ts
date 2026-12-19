@@ -15,67 +15,94 @@ export interface Me {
   role: "viewer" | "operator";
 }
 
-export type DeploymentStatus = "in_progress" | "succeeded" | "failed" | "reverted" | "rolled_back";
-
-export interface Step {
-  at: string;
-  message: string;
-  ok: boolean;
-}
-
-export interface Deployment {
-  id: number;
-  environment: string;
-  commitSha: string;
-  kind: "deploy" | "rollback";
-  previousCommit: string | null;
-  status: DeploymentStatus;
-  actor: string;
-  startedAt: string;
-  finishedAt: string | null;
-  detail: { steps: Step[] } | null;
-}
-
-export interface Environment {
-  name: string;
-  description: string;
-  protected: boolean;
-  currentCommit: string | null;
-  /** What the running container reports; can differ from currentCommit. */
-  liveCommit: string | null;
-  healthy: boolean;
-  lastDeployment: { id: number; status: DeploymentStatus; kind: string; startedAt: string } | null;
-}
-
-export interface Finding {
-  severity: "block" | "warn";
-  migration: string;
-  statement: string;
-  reason: string;
-}
-
-export interface Report {
-  decision: "pass" | "warn" | "block";
-  findings: Finding[];
-  aheadMigrations: string[];
-  pendingMigrations: string[];
-}
-
-export interface CheckResult {
-  environment: string;
-  commit: string;
-  currentCommit: string | null;
-  report: Report;
-}
-
 export interface AuditEntry {
   id: number;
   actor: string;
   action: string;
   environment: string | null;
+  repo?: string | null;
   commitSha: string | null;
   result: string;
   timestamp: string;
+}
+
+export interface GithubConnection {
+  connected: boolean;
+  login?: string;
+  tokenExpiresAt?: string | null;
+  lastVerifiedAt?: string;
+}
+export interface Repo {
+  fullName: string;
+  defaultBranch: string;
+  private: boolean;
+  pushedAt: string | null;
+  canPush: boolean;
+}
+export interface Branch {
+  name: string;
+  sha: string;
+  protected: boolean;
+}
+export interface CommitRow {
+  sha: string;
+  message: string;
+  authorName: string;
+  authorLogin: string | null;
+  date: string;
+  url: string;
+}
+export interface PreviewWarning {
+  kind: string;
+  severity: "warn" | "info";
+  message: string;
+  paths?: string[];
+}
+export interface PreviewFile {
+  path: string;
+  status: string;
+  effect: "delete" | "restore" | "revert" | "kept";
+  additions: number;
+  deletions: number;
+}
+export interface Preview {
+  repo: string;
+  branch: string;
+  headSha: string;
+  targetSha: string;
+  target: CommitRow | null;
+  commits: CommitRow[];
+  files: PreviewFile[];
+  stats: { commits: number; files: number; linesRestored: number; linesRemoved: number };
+  warnings: PreviewWarning[];
+  blocked: string | null;
+  commitsTruncated: boolean;
+  keepMigrations: boolean;
+}
+export type PrState = "open" | "merged" | "closed";
+export interface PrRollback {
+  id: number;
+  actor: string;
+  repo: string;
+  branch: string;
+  targetSha: string;
+  title: string;
+  status: "creating" | "created" | "failed";
+  error: string | null;
+  rollbackBranch: string | null;
+  prNumber: number | null;
+  prUrl: string | null;
+  prState: PrState;
+  prMergedAt: string | null;
+  prClosedAt: string | null;
+  syncError: string | null;
+  keepMigrations: boolean;
+  commitCount: number;
+  filesChanged: number;
+  commitsTruncated: boolean;
+  commits: CommitRow[];
+  warnings: PreviewWarning[];
+  createdAt: string;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -99,15 +126,15 @@ export const api = {
   me: () => request<Me>("/auth/me"),
   login: (username: string, password: string) => post<Me>("/auth/login", { username, password }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
-  environments: () => request<Environment[]>("/environments"),
-  deployments: (name: string) => request<Deployment[]>(`/environments/${encodeURIComponent(name)}/deployments`),
-  candidates: (name: string) =>
-    request<{ commitSha: string; startedAt: string }[]>(`/environments/${encodeURIComponent(name)}/candidates`),
-  check: (environment: string, commit: string) => post<CheckResult>("/rollbacks/check", { environment, commit }),
-  rollback: (environment: string, commit: string, confirm: string | undefined, acknowledgeWarnings: boolean) =>
-    post<Deployment>("/rollbacks", { environment, commit, confirm, acknowledgeWarnings }),
-  deploy: (environment: string, commit: string, confirm: string | undefined, acknowledgeWarnings = false) =>
-    post<Deployment>("/deployments", { environment, commit, confirm, acknowledgeWarnings }),
-  deployment: (id: number) => request<Deployment>(`/deployments/${id}`),
+  githubConnection: () => request<GithubConnection>("/github/connection"),
+  connectGithub: (token: string) => request<GithubConnection>("/github/connection", { method: "PUT", body: JSON.stringify({ token }) }),
+  disconnectGithub: () => request<GithubConnection>("/github/connection", { method: "DELETE" }),
+  repos: () => request<Repo[]>("/github/repos"),
+  branches: (repo: string) => request<Branch[]>(`/github/repos/${repo}/branches`),
+  previewRollback: (repo: string, branch: string, commit: string, keepMigrations: boolean) =>
+    post<Preview>("/pr-rollbacks/preview", { repo, branch, commit, keepMigrations }),
+  createRollbackPr: (p: { repo: string; branch: string; commit: string; keepMigrations: boolean; title: string; expectedHeadSha: string }) =>
+    post<PrRollback>("/pr-rollbacks", p),
+  prRollbacks: () => request<PrRollback[]>("/pr-rollbacks"),
   audit: () => request<AuditEntry[]>("/audit?limit=100"),
 };
