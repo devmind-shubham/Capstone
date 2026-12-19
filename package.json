@@ -2,12 +2,11 @@
   "name": "capston-rollback",
   "version": "0.1.0",
   "private": true,
-  "description": "Web app to roll back deployed environments to a previous commit, with safety checks and audit logging.",
+  "description": "Web app that rolls back a GitHub branch to a commit by opening a pull request.",
   "workspaces": [
     "rollback-core",
     "backend",
-    "frontend",
-    "app"
+    "frontend"
   ],
   "engines": {
     "node": ">=20"
@@ -18,8 +17,6 @@
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "playwright test",
-    "demo:reset": "scripts/demo-reset.sh",
-    "demo:setup": "node scripts/demo-setup.mjs",
     "dev:api": "npm run dev --workspace @capston/backend",
     "dev:web": "npm run dev --workspace @capston/frontend",
     "db:migrate": "npm run db:migrate --workspace @capston/backend",

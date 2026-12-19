@@ -11,7 +11,7 @@ import {
 import type { Config } from "../config.js";
 import { prisma } from "../lib/prisma.js";
 import { decryptToken, encryptToken } from "../lib/token-crypto.js";
-import { HttpError } from "./rollback-check.js";
+import { HttpError } from "../lib/http-error.js";
 import type { Prisma } from "../generated/prisma/index.js";
 
 export type ClientFactory = (token: string) => GitHubClient;

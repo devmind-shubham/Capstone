@@ -4,7 +4,6 @@ import { createApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { signSession } from "../src/lib/auth.js";
 import { decryptToken } from "../src/lib/token-crypto.js";
-import { createGitSource } from "../src/lib/git.js";
 import { prisma } from "../src/lib/prisma.js";
 import { startFakeGitHub, type FakeGitHub, type FakeRepo } from "../../tests/support/fake-github.js";
 
@@ -33,16 +32,11 @@ const body = (over = {}) => ({ repo: REPO, branch: "main", commit: c1.slice(0, 7
 beforeAll(async () => {
   gh = await startFakeGitHub({ token: TOKEN, pageSize: 100 });
   config = loadConfig({ ...process.env, GITHUB_API_URL: gh.url, PR_SYNC_INTERVAL_MS: "1" } as NodeJS.ProcessEnv);
-  app = createApp(config, {
-    check: {} as never,
-    deployments: {} as never,
-    liveStatus: async () => ({ healthy: true, commit: null }),
-  });
+  app = createApp(config);
   // A dedicated user and "octo/*" repos keep these tests away from real data in the same database.
   await prisma.user.upsert({ where: { username: TEST_USER }, create: { username: TEST_USER, passwordHash: "x", role: "operator" }, update: {} });
   OP = cookieFor(TEST_USER, "operator");
   VIEW = cookieFor("viewer", "viewer");
-  void createGitSource;
 });
 afterAll(async () => {
   await gh.stop();

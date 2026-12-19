@@ -7,7 +7,10 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import { toHttpError, type GithubService } from "../services/github-service.js";
 import type { Config } from "../config.js";
 
-const repoField = z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "repo must look like owner/name");
+const repoField = z
+  .string()
+  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "repo must look like owner/name")
+  .refine((r) => !r.split("/").some((part) => part === "." || part === ".."), "repo must look like owner/name");
 const branchField = z.string().min(1).max(255);
 const commitField = z.string().regex(/^[0-9a-f]{7,40}$/, "commit must be 7-40 lowercase hex characters");
 

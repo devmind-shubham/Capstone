@@ -29,48 +29,6 @@ model User {
   @@map("users")
 }
 
-model Environment {
-  name           String   @id
-  description    String
-  healthUrl      String   @map("health_url")
-  databaseEnvVar String   @map("database_env_var")
-  currentCommit  String?  @map("current_commit")
-  /// Protected environments require typing the environment name to confirm a change.
-  protected      Boolean  @default(false)
-  deployments    Deployment[]
-
-  @@map("environments")
-}
-
-enum DeploymentStatus {
-  in_progress
-  succeeded
-  failed
-  reverted
-  rolled_back
-}
-
-model Deployment {
-  id             Int              @id @default(autoincrement())
-  environment    String
-  commitSha      String           @map("commit_sha")
-  /// "deploy" (new version) or "rollback" (earlier version, after safety checks).
-  kind           String           @default("deploy")
-  /// Commit that was running before this change; used to revert on failure.
-  previousCommit String?          @map("previous_commit")
-  status         DeploymentStatus
-  actor          String
-  reason         String?
-  /// Step-by-step log shown in the console.
-  detail         Json?
-  startedAt      DateTime         @default(now()) @map("started_at")
-  finishedAt     DateTime?        @map("finished_at")
-  env            Environment      @relation(fields: [environment], references: [name])
-
-  @@index([environment, startedAt])
-  @@map("deployments")
-}
-
 model AuditLog {
   id          Int      @id @default(autoincrement())
   actor       String
